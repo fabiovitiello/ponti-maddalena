@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ponti Palau – Santo Stefano – La Maddalena</title><style>
+html,body{margin:0;height:100%;overflow:hidden;background:#b9d0de;font:15px/1.4 system-ui,sans-serif;color:#12303f}
+canvas{display:block;touch-action:none}
+#info{position:fixed;left:12px;top:12px;max-width:310px;background:#fffffff0;border-radius:8px;padding:10px 14px}
+#info summary{font-weight:650;cursor:pointer}#info p{margin:.5em 0 0;font-size:13.5px}
+#viste{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;overflow-x:auto}
+#viste button{flex:none;border:0;border-radius:6px;padding:10px 14px;background:#fffffff0;color:#12303f;font:inherit;cursor:pointer}
+#viste button:hover{background:#fff}#viste button:focus-visible{outline:3px solid #d0572b}#viste .giro{background:#b8431b;color:#fff}#viste .giro:hover{background:#9c3513}
+.nome{position:fixed;left:0;top:0;pointer-events:none;color:#fff;font-weight:600;text-shadow:0 1px 4px #000c;white-space:nowrap}
+#attesa{position:fixed;inset:0;display:grid;place-items:center;background:#b9d0de;font-size:18px;text-align:center;padding:20px}
+</style></head><body>
+<details id="info"><summary>Ponti di La Maddalena</summary>
+<p><b>Palau est – Santo Stefano:</b> strallato, @LA@ m, campata centrale 520 m, impalcato a 38 m sul mare.</p>
+<p><b>Santo Stefano – Punta Chiara:</b> ad arco, @LB@ m, arco da 240 m, impalcato a 18 m.</p>
+<p>Trascina per ruotare, rotella o due dita per avvicinarti, tasto destro o due dita per spostarti.</p>
+<p>Ponti immaginari: è uno studio visivo, non un progetto di ingegneria. Dati: Regione Autonoma della Sardegna (ortofoto 2022, CC BY 4.0, elaborata), © OpenStreetMap contributors (ODbL), Copernicus DEM GLO-30 © DLR/Airbus, fornito da UE ed ESA.</p></details>
+<div id="viste"></div><div id="attesa">Carico il modello 3D…</div>
+<script>@THREE@</script><script>@GLTF@</script><script>@ORBIT@</script>
+<script id="modello" type="application/octet-stream">@GLB@</script>
+<script>
+const P=@PONTI@, attesa=document.getElementById('attesa');
+const v=(x,y,z)=>new THREE.Vector3(x,z,-y);
+const sul=(b,d,n,dz)=>{const[a,c,ux,uy,L,za,zb,k]=P[b],t=d/L;return v(a+d*ux+n*uy,c+d*uy-n*ux,za*(1-t)+zb*t+4*k*t*(1-t)+dz)};
+const LA=P.A[4],LB=P.B[4];
+const VISTE={'Panoramica':[v(-2450,-3000,1050),v(330,180,0)],'Ponte di Palau':[sul('A',LA*.3,-620,60),sul('A',LA*.52,0,25)],'Ponte di Punta Chiara':[sul('B',250,-430,75),sul('B',480,0,2)],
+ 'Dal mare':[sul('A',LA*.22,330,-26),sul('A',LA*.55,0,28)],'Verso La Maddalena':[sul('B',-330,170,95),sul('B',560,0,0)],"Dall'alto":[v(0,-60,6200),v(0,0,0)]};
+async function avvia(){
+ const r=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.outputEncoding=THREE.sRGBEncoding;document.body.prepend(r.domElement);
+ const s=new THREE.Scene(),cielo=new THREE.Color(0xb9d0de);s.background=cielo;s.fog=new THREE.Fog(cielo,5000,15000);
+ const c=new THREE.PerspectiveCamera(48,1,1,40000);
+ s.add(new THREE.HemisphereLight(0xe6f2ff,0x6b6250,.72));const sole=new THREE.DirectionalLight(0xfff0d8,1.25);sole.position.set(.65,.62,.45);s.add(sole);
+ const o=new THREE.OrbitControls(c,r.domElement);o.enableDamping=true;o.maxPolarAngle=1.555;o.minDistance=15;o.maxDistance=9000;
+ const mis=()=>{r.setSize(innerWidth,innerHeight);c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()};addEventListener('resize',mis);mis();
+ const e=document.getElementById('modello'),bin=atob(e.textContent.trim());e.remove();const b=new Uint8Array(bin.length);for(let i=0;i<b.length;i++)b[i]=bin.charCodeAt(i);
+ const buf=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ const g=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(buf,'',ok,no));
+ g.scene.traverse(m=>{if(m.isMesh){const t=m.material;if(t.map)t.map.anisotropy=r.capabilities.getMaxAnisotropy();if(/^mare/.test(t.name)){t.roughness=.8}
+  if(t.name=='vele')t.side=THREE.DoubleSide}});s.add(g.scene);
+ let volo=null,giro=null;const barra=document.getElementById('viste');
+ const vai=n=>{giro=null;o.enabled=true;volo={t:0,p0:c.position.clone(),q0:o.target.clone(),p1:VISTE[n][0],q1:VISTE[n][1]}};
+ for(const n in VISTE){const k=document.createElement('button');k.textContent=n;k.onclick=()=>vai(n);barra.append(k)}
+ const pt=P.giro.map(a=>v(a[0],a[1],a[2]+2.6)),cur=new THREE.CatmullRomCurve3(pt);cur.arcLengthDivisions=1500;
+ const k=document.createElement('button');k.className='giro';k.textContent='Percorri in auto';k.onclick=()=>{volo=null;giro=0;o.enabled=false};barra.prepend(k);
+ const nomi=[['Palau',v(-1350,-1950,60)],['Santo Stefano',v(1050,200,130)],['Punta Chiara',v(830,1900,50)],['La Maddalena',v(-250,1950,110)],['Caprera',v(6200,600,150)]].map(([t,p])=>{const d=document.createElement('div');d.className='nome';d.textContent=t;document.body.append(d);return[d,p]});
+ r.domElement.addEventListener('pointerdown',()=>{volo=null;if(giro!==null){giro=null;o.target.copy(c.position).add(c.getWorldDirection(new THREE.Vector3()).multiplyScalar(80));o.enabled=true}});
+ c.position.copy(VISTE.Panoramica[0]);o.target.copy(VISTE.Panoramica[1]);attesa.remove();
+ const h=new URLSearchParams(location.search).get('vista');if(h!==null){if(h=='giro'){giro=.12;o.enabled=false}else{const w=Object.values(VISTE)[+h];c.position.copy(w[0]);o.target.copy(w[1])}}
+ const ck=new THREE.Clock(),w=new THREE.Vector3(),lun=cur.getLength();
+ r.setAnimationLoop(()=>{const dt=Math.min(ck.getDelta(),.1);
+  if(volo){volo.t=Math.min(1,volo.t+dt/1.8);const e=volo.t*volo.t*(3-2*volo.t);c.position.lerpVectors(volo.p0,volo.p1,e);o.target.lerpVectors(volo.q0,volo.q1,e);if(volo.t>=1)volo=null}
+  if(giro!==null){giro+=dt*45/lun;if(giro>=.99){vai('Panoramica')}else{c.position.copy(cur.getPointAt(giro));c.lookAt(cur.getPointAt(Math.min(1,giro+45/lun)))}}
+  else o.update();
+  if(c.position.y<2)c.position.y=2;
+  for(const[d,p]of nomi){w.copy(p).project(c);const ok=w.z<1&&Math.abs(w.x)<1&&Math.abs(w.y)<1&&giro===null;d.style.display=ok?'':'none';if(ok)d.style.transform=`translate(${(w.x+1)/2*innerWidth}px,${(1-w.y)/2*innerHeight}px) translate(-50%,-50%)`}
+  r.render(s,c)});
+}
+avvia().catch(e=>{attesa.textContent='Il browser non riesce a mostrare il 3D: '+e.message+'. Prova con Chrome, Edge o Firefox aggiornati.'});
+</script></body></html>
