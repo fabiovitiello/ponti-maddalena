@@ -30,6 +30,7 @@ def rilievo(t, b, uscita, forza, dist):
     t.links.new(uscita, u.inputs["Height"]); t.links.new(u.outputs[0], b.inputs["Normal"])
 MAT = {}
 for k, (r, g, b_, ro) in COL.items():
+    if k[:4] == 'muro': r, g, b_ = r * .75, g * .72, b_ * .68
     m, t, b = nuovo(k); b.inputs["Base Color"].default_value = (r, g, b_, 1); b.inputs["Roughness"].default_value = ro; m.diffuse_color = (r, g, b_, 1)
     if k in ("luci", "luci_rosse"): b.inputs["Emission Color"].default_value = (r, g, b_, 1); b.inputs["Emission Strength"].default_value = 1.5
     MAT[k] = m
@@ -62,7 +63,7 @@ def rett(a, b, c, d, z): return [(a, b, z), (c, b, z), (c, d, z), (a, d, z)]
 def piano(nome, rr, z, uv=False):
     V = np.array([p for r in rr for p in rett(*r, z)], float); F = np.array([f for i in range(len(rr)) for f in ((4*i, 4*i+1, 4*i+2), (4*i, 4*i+2, 4*i+3))])
     return oggetto(nome, V, F, uv=uv)
-piano("mare", [(X0, Y0, X1, Y1)], 0, True); g = 45000 if not WEB else 14000
+piano("mare", [(X0, Y0, X1, Y1)], 0, True); g = 200000 if not WEB else 14000
 piano("mare_largo", [(-g, -g, X0, g), (X1, -g, g, g), (X0, -g, X1, Y0), (X0, Y1, X1, g)], 0)
 
 if WEB:
@@ -88,15 +89,15 @@ VISTE = {  # posizione, bersaglio, focale
     "ponte_punta_chiara": (tuple(sul("B", 250, -430, 75)), tuple(sul("B", 480, 0, 2)), 30),
     "in_auto": (tuple(sul("A", LA/2 - 420, 2.2, 3.2)), tuple(sul("A", LA/2, 0, 24)), 24),
     "dal_mare": (tuple(sul("A", LA*.22, 330, -14)[:2]) + (5,), tuple(sul("A", LA*.55, 0, 28)), 26),
-    "verso_maddalena": (tuple(sul("B", -330, 170, 95)), tuple(sul("B", 560, 0, 0)), 30),
+    "verso_maddalena": (tuple(sul("B", -170, 110, 60)), tuple(sul("B", 560, 0, 0)), 30),
     "dall_alto": ((0, -1, 7200), (0, 0, 0), 50)}
 for n, (p, q, f) in VISTE.items():
-    c = bpy.data.objects.new(n, bpy.data.cameras.new(n)); sc.collection.objects.link(c); c.data.lens = f; c.data.clip_start = .5; c.data.clip_end = 90000
+    c = bpy.data.objects.new(n, bpy.data.cameras.new(n)); sc.collection.objects.link(c); c.data.lens = f; c.data.clip_start = .5; c.data.clip_end = 400000
     c.location = p; c.rotation_euler = (Vector(q) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
 sc.camera = bpy.data.objects["panoramica"]
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.cycles.use_adaptive_sampling = True
 sc.render.resolution_x, sc.render.resolution_y = 1920, 1080; sc.cycles.samples = 96
-sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = .35
+sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - High Contrast"; sc.view_settings.exposure = -.05
 if modo == "vista":
     n = arg[1]; sc.camera = bpy.data.objects[n]; sc.render.resolution_percentage = int(arg[2]) if len(arg) > 2 else 100
     if len(arg) > 3: sc.cycles.samples = int(arg[3])

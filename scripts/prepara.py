@@ -114,8 +114,12 @@ def curva(pts, passo=8., giri=3):
         P = np.vstack([P[:1], np.stack([P[:-1] * .75 + P[1:] * .25, P[:-1] * .25 + P[1:] * .75], 1).reshape(-1, 2), P[-1:]])
     l = LineString(P); n = max(int(l.length / passo), 2); return np.array([l.interpolate(t, normalized=True).coords[0] for t in np.linspace(0, 1, n + 1)])
 fine_a, ini_b = a1 + 45 * A.u, b0 - 40 * B.u
-n1, n2 = vicino(fine_a + 40 * A.u), vicino(ini_b - 70 * B.u)
-isola = curva([a1, fine_a] + cammino(n1, n2) + [ini_b, b0])
+n1, n2 = vicino(fine_a + 40 * A.u), vicino(ini_b)
+via_isola = cammino(n1, n2)
+# lascia la pista quando il ponte e' vicino e ben allineato, senza tornare indietro
+taglio = next(i for i, p in enumerate(via_isola) if (ini_b - p) @ B.u > 0 and np.hypot(*(ini_b - p)) < 190)
+via_isola = via_isola[:taglio + 1]
+isola = curva([a1, fine_a] + via_isola + [ini_b, b0])
 ini_a = a0 - 35 * A.u
 palau = curva([vicino(ini_a - 25 * A.u, lambda q: q in tipo), ini_a, a0])
 chiara = curva([b1, vicino(b1 + 12 * B.u, lambda q: q in tipo)], 4)
@@ -306,8 +310,9 @@ sm = lambda x, a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((x - a) / (b - a), 
 grandi = unary_union([p for p in terra.geoms if p.area > 4000]); dg = ndi.distance_transform_edt(~shapely.contains_xy(grandi, GX, GY)) * C
 pic = np.asarray(Image.fromarray(FOTO).resize((801, 961), Image.BOX)).astype(float)
 sat = ndi.gaussian_filter(1 - pic.min(2) / np.maximum(pic.max(2), 1), 3)
-riflesso = np.clip((.66 - sat) / .2, 0, 1) * sm(dm, 20, 60)          # chiazze di sole: grigie, lontane dalla riva
-K = np.maximum(np.minimum(sm(dg, 50, 200), sm(dm, 15, 60)), riflesso)
+blu = ndi.gaussian_filter(pic[..., 2] - pic[..., 1], 3)
+riflesso = np.clip((.66 - sat) / .2, 0, 1) * np.clip((blu - 1) / 6, 0, 1) * sm(dm, 6, 40)          # chiazze di sole: grigie, lontane dalla riva
+K = np.maximum(np.minimum(sm(dg, 50, 200), sm(dm, 4, 22)), riflesso)
 K = Image.fromarray(ndi.gaussian_filter(K, 1.5).astype(np.float32)).resize((6400, 7680), Image.BILINEAR)
 for r in range(0, 7680, 256):
     k = np.asarray(K.crop((0, r, 6400, r + 256)))[..., None]

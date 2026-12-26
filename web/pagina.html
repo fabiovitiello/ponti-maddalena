@@ -24,7 +24,7 @@ const v=(x,y,z)=>new THREE.Vector3(x,z,-y);
 const sul=(b,d,n,dz)=>{const[a,c,ux,uy,L,za,zb,k]=P[b],t=d/L;return v(a+d*ux+n*uy,c+d*uy-n*ux,za*(1-t)+zb*t+4*k*t*(1-t)+dz)};
 const LA=P.A[4],LB=P.B[4];
 const VISTE={'Panoramica':[v(-2450,-3000,1050),v(330,180,0)],'Ponte di Palau':[sul('A',LA*.3,-620,60),sul('A',LA*.52,0,25)],'Ponte di Punta Chiara':[sul('B',250,-430,75),sul('B',480,0,2)],
- 'Dal mare':[sul('A',LA*.22,330,-26),sul('A',LA*.55,0,28)],'Verso La Maddalena':[sul('B',-330,170,95),sul('B',560,0,0)],"Dall'alto":[v(0,-60,6200),v(0,0,0)]};
+ 'Dal mare':[sul('A',LA*.22,330,-26),sul('A',LA*.55,0,28)],'Verso La Maddalena':[sul('B',-170,110,60),sul('B',560,0,0)],"Dall'alto":[v(0,-60,6200),v(0,0,0)]};
 async function avvia(){
  const r=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.outputEncoding=THREE.sRGBEncoding;document.body.prepend(r.domElement);
  const s=new THREE.Scene(),cielo=new THREE.Color(0xb9d0de);s.background=cielo;s.fog=new THREE.Fog(cielo,5000,15000);
